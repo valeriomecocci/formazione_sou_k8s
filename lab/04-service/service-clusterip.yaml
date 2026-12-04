@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-svc-cip            # diventerà anche il nome DNS
+  namespace: lab
+  labels:
+    app: flask                   # label del Service stesso (come per il Deployment, non serve al selector)
+spec:
+  type: ClusterIP                # il default: si può omettere
+  selector:
+    app: flask-hello             # label dei POD (template del Deployment), non del Deployment
+  ports:
+    - name: http                 # nome della porta (obbligatorio se le porte sono più di una)
+      protocol: TCP              # default
+      port: 80                   # il client chiama flask-svc:80
+      targetPort: custom-port    # il traffico arriva al container sulla porta: custom-port=5000 definita nel deploy

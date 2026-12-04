@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: flask
+  namespace: lab-dev
+  labels:
+    app: flask
+    env: dev
+    tier: frontend
+  annotations:
+    description: "Pod di prova"
+spec:
+  containers:
+    - name: flask
+      image: valeriomecocci/flask-app:latest
+      ports:
+        - containerPort: 5000
+
+---
+
+apiVersion: v1 
+kind: Pod
+metadata:
+  name: flask
+  namespace: lab-prod
+  labels:
+    app: flask
+    env: prod
+    tier: frontend
+spec:
+  containers:
+    - name: flask
+      image: valeriomecocci/flask-app:latest
+      ports:
+        - containerPort: 5000
+---
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: flask
+  namespace: lab
+  labels:
+    app: flask
+    env: lab
+spec:
+  containers:
+    - name: flask
+      image: valeriomecocci/flask-app:latest
+      ports:
+        - containerPort: 5000
+      

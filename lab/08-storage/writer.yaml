@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: writer
+  namespace: lab
+spec:
+  volumes:
+    - name: dati
+      persistentVolumeClaim:
+        claimName: pvc-dati-flask      # il Pod punta alla PVC, mai al PV
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command: ["sh", "-c", "while true; do date >> /dati/log.txt; sleep 5; done"]
+      volumeMounts:
+        - name: dati
+          mountPath: /dati

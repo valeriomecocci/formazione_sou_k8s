@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-dati-flask
+  namespace: lab
+spec:
+  storageClassName: standard       #si può omettere, è la classe di default
+  accessModes:
+    - ReadWriteOnce                #il vol può essere montato in mod R/W un solo nodo alla volta (ma più pod sullo stesso nodo possono usare il vol)
+  resources:
+    requests:
+      storage: 1Gi                 #quanto spazio si chiede

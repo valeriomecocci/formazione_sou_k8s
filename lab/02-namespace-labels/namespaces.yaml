@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab
+  labels:
+    purpose: training
+---                               #separatore: più oggetti nello stesso file
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab-dev
+  labels:
+    purpose: training
+    env: dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab-prod
+  labels:
+    purpose: training
+    env: prod

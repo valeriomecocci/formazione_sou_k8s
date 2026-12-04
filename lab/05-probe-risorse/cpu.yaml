@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cpu
+  namespace: lab
+spec:
+  containers:
+    - name: stress
+      image: polinux/stress
+      command: ["stress"]
+      args: ["--cpu", "2"]          # prova a usare 2 core pieni
+      resources:
+        requests:
+          cpu: 100m
+        limits:
+          cpu: 200m                 # ...ma può usarne al massimo 0,2

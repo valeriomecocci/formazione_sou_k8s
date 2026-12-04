@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-manuale                 #niente namespace perché è cluster-scoped
+spec:
+  capacity:
+    storage: 500Mi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manuale        #classe inventata: nessun provisioner, serve solo ad abbinare
+  hostPath:
+    path: /data/pv-manuale         #cartella sul nodo
+    type: DirectoryOrCreate        #la crea se non esiste
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: claim-manuale
+  namespace: lab
+spec:
+  storageClassName: manuale        #DEVE corrispondere a quella del PV
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi

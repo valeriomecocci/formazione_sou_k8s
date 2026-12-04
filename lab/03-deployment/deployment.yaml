@@ -1,0 +1,112 @@
+apiVersion: apps/v1               # i Deployment sono nel gruppo "apps", non nel core v1
+kind: Deployment
+metadata:
+  name: flask-deploy
+  namespace: lab
+  labels:
+    app: flask                    # label del deployment stesso (di solito metadata.labels=spec.selector.matchLabesl=spec.template.metadata.labeals, per non confondersi)
+  annotations:
+    kubernetes.io/change-cause: "tag v4 + config_map restored"   # compare in rollout history
+
+spec:
+
+  replicas: 3                     # stato desiderato: 3 Pod
+  revisionHistoryLimit: 5         # quanti vecchi ReplicaSet tenere per il rollback: 6 = 1 attivo + 5 per consentire il rollback 
+  minReadySeconds: 5              # un Pod nuovo conta come "disponibile" solo dopo 5s pronto (rallenta il rollout, così da vederlo)
+  selector:                       # QUALI Pod appartengono a questo Deployment
+    matchLabels:
+      app: flask-hello
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1                 # durante l'update, al massimo 1 Pod in più del desiderato (quindi 4 = replicas + maxSurge)
+      maxUnavailable: 0           # mai meno di 3 Pod disponibili: zero downtime
+
+  template:                       # lo "stampo" dei Pod: è un Pod spec completo
+
+    metadata:
+      labels:
+        app: flask-hello          # DEVE corrispondere al selector
+
+    spec:
+
+      volumes:              # Si crea un volume per i dati da inserire da ConfigMap e dai secret
+
+        - name: config-vol                #nome del volume usato dal mount 
+          configMap:
+            name: flask-config
+            items:
+              - key: message.txt          #nella cm ho una chiave chiamata proprio message.txt 
+                path: message_file.txt    #creo un file chiamato message_file.txt nella cartella /etc/flask 
+                                          #se NON specifico "items" TUTTE le chiavi diventano file 
+                                          #Se NON avessi specificato path: in /etc/flask avrei trovato tanti file con nome conme le key nella configmap
+                                          #e contenuto uguale al valore della key corrispondente
+
+        - name: secret-vol
+          secret:
+            secretName: flask-secret    #nome del secret nello stesso ns "lab" del deployment
+
+      containers:
+        - name: flask-container
+          image: valeriomecocci/flask-app:v4
+          ports:
+            - name: custom-port
+              containerPort: 5000
+
+          resources:
+
+            requests:
+              cpu: 100m              # m =millicore (di un core): lo scheduler riserva questo
+              memory: 128Mi
+            limits:
+              cpu: 100m             # oltre: throttling (il container viene rallentato)
+              memory: 128Mi         # oltre: OOMKilled  (il container viene terminato)
+
+          startupProbe:             # controllo sull'avvio dell'app (livenessProbe e readinessProbe sono sospese fino alla fine del controllo)
+            httpGet:                  # effettua una richiesta http con GET
+              path: /                 # ricevi la richiesta sula pagina principale dell'app (/ è la root dell'app)
+              port: custom-port              # porta esposta dell'app flask ---> quindi la richiesta è del tipo http://IP_POD:PORT/
+            periodSeconds: 2           #controlla periodiacam 
+            failureThreshold: 30      # servono 30 fallimenti consecutivi per dichiarare il fallimento
+
+          livenessProbe:            # controllo se l'app risponde, altrim riavvia il container
+            httpGet:
+              path: /
+              port: custom-port
+            periodSeconds: 10
+            failureThreshold: 3     # 3 fallimenti consecutivi (~30s) --> restart
+
+          readinessProbe:           # controlla se il container riceve traffico dal Service, altrimenti esclude il Pod dagli endpoint
+            exec:                   # esegui il comado nel container
+              command: ["sh", "-c", "test ! -f /tmp/notready"]   # Comando d'esempio, è solo per fare dei test: Se il file /tmp/notready NON esiste --> comando riuscito --> Pod Ready.
+            periodSeconds: 3        
+            failureThreshold: 2     #dopo 2 fallimenti, Pod escluso dagli endpoint pronti del Service (controlla in container ma il risultato determina lo stato del Pod)
+
+                              # DATI INSERITI DA CONFIGMAP - VAR D'AMBIENTE
+
+          env:                #specifica var d'amb nel container
+            - name: MESSAGE             #nome della variabile nel container
+              valueFrom:                #il valore delle var d'amb viene recuperato da una sorgente esterna
+                configMapKeyRef:        #specifica che la sorgente è una CONFIG MAP e che bisogna recuperare una determinata chiave - configMap stesso ns del dply "lab"       
+                  name: flask-config           #indica quale ConfigMap
+                  key: MESSAGE                 #indica quale chiave (nel container avremo la var $MESSAGE)
+              
+          envFrom:                      #Alternativa usata per importare TUTTE le chiavi della cm
+            - configMapRef:
+                name: flask-config
+              prefix: CFG_              #aggiungo il prefisso CFG_ alle var d'am (giusto per non creare conflitti con quelle in env)
+
+                            # DATI INSERITI DA CONFIGMAP - VOLUME
+
+          volumeMounts:             #monta i vol creati in spec.template.spec.volumes
+            - name: config-vol                 #deve corrispondere al nome del volume creato in spec.template.spec.volumes
+              mountPath: /etc/flask            # monta in etc/flask: cioè dove appare la cartella nel container
+              readOnly: true
+
+            - name: secret-vol              # DATI INSERITI DAL SECRET
+              mountPath: /etc/flask-secret
+              readOnly: true
+
+
+  

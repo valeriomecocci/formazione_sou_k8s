@@ -1,0 +1,31 @@
+apiVersion: apps/v1               # i Deployment sono nel gruppo "apps", non nel core v1
+kind: Deployment
+metadata:
+  name: flask-broken
+  namespace: lab
+  labels:
+    app: flask                    # label del deployment stesso (di solito metadata.labels=spec.selector.matchLabesl=spec.template.metadata.labeals, per non confondersi)
+  annotations:
+    kubernetes.io/change-cause: "versione con tag inesistente"   # compare in rollout history
+spec:
+  replicas: 3                     # stato desiderato: 3 Pod
+  revisionHistoryLimit: 5         # quanti vecchi ReplicaSet tenere per il rollback
+  minReadySeconds: 5              # un Pod nuovo conta come "disponibile" solo dopo 5s pronto (rallenta il rollout, così lo vediamo)
+  selector:                       # QUALI Pod appartengono a questo Deployment
+    matchLabels:
+      app: flask-hello-broken
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1                 # durante l'update, al massimo 1 Pod in più del desiderato (quindi 4 = replicas + maxSurge)
+      maxUnavailable: 0           # mai meno di 3 Pod disponibili: zero downtime
+  template:                       # lo "stampo" dei Pod: è un Pod spec completo
+    metadata:
+      labels:
+        app: flask-hello          # DEVE corrispondere al selector
+    spec:
+      containers:
+        - name: flask-container
+          image: valeriomecocci/flask-app:v2
+          ports:
+            - containerPort: 5000

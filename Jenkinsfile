@@ -50,7 +50,7 @@ pipeline {
                 sh "docker build -t $IMAGE_NAME:$IMAGE_TAG ."
             }
         }
-        
+
 
         stage('Login Docker Hub') {
             steps {
@@ -98,6 +98,9 @@ pipeline {
                 * Recupera il file kubeconfig salvato nelle Credentials.
                 * Jenkins copia temporaneamente il file sul filesystem
                 * dell'agent e assegna il suo percorso alla variabile KUBECONFIG.
+                *
+                * USA SOCAT --> LANCIARE DA TERMINALE MAC:
+                * socat TCP-LISTEN:6443,bind=192.168.56.1,fork TCP:127.0.0.1:6443
                 */
                 withCredentials([
                     file(

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flask-config
+  namespace: lab
+data:			 	       		#non c'è spec, i dati stanno in data
+  MESSAGE: "Hello from ConfigMap ver 2"         #valore semplice, lo useremo come variabile d'ambiente
+  message.txt: |				#valore multiriga: chiave: message.txt , valore: messaggio letto da un file montato (diventerà un file) 
+    messaggio AGGIORNATO letto da un file montato SENZA RIAVVIO

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-svc-lb
+  namespace: lab
+spec:
+  type: LoadBalancer
+  selector:
+    app: flask-hello        #label dei pod (nel template del Deployment)
+  ports:
+    - name: http
+      port: 80              #porta del service
+      targetPort: 5000      #porta del container a cui inoltrare il traffico
+      nodePort: 30088       #porta aperta sul nodo: se omesso viene assegnato da k8s                                                                                          

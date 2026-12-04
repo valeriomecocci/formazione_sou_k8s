@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: flask
+  labels:                       #labels sono delle etichette chiave-valore che servono per selezioanre (più avanti)
+    app: flask
+spec:
+  containers:
+    - name: flask               #nome del container dentro il Pod
+      image: valeriomecocci/flask-app:latest
+      ports:
+        - containerPort: 5000   #porta su cui ascolta app.py (è informativo, documentazione)

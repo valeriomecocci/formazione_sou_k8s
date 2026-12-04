@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1   #gruppo dedicato alla rete
+kind: Ingress
+metadata:
+  name: flask-ingress
+  namespace: lab                   # stesso namespace del Service a cui punta
+
+spec:
+  ingressClassName: nginx          #quale controller deve gestire questa risorsa
+
+  tls:                             #configura https anziché http
+    - hosts:                       # per quali hostname abilitare https
+        - flask.local
+        - echo.local
+      secretName: flask-tls       #indica il Segret che contiene il certificato tls e la relativa chiave privata
+    
+  rules:
+
+    - host: flask.local            #vale solo per le richieste con questo Host
+      http:
+        paths:
+          - path: /
+            pathType: Prefix       # "/" e tutto ciò che inizia con "/"
+            backend:
+              service:
+                name: flask-svc    # il Service del modulo 04
+                port:
+                  number: 80       # la "port" del Service, non la targetPort
+      
+    - host: echo.local            #vale solo per le richieste con questo Host
+      http:
+        paths:
+          - path: /
+            pathType: Prefix      
+            backend:
+              service:
+                name: echo-svc    
+                port:
+                  number: 80    
+  
